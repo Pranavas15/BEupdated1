@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 function buildMonthOptions(selectedMonth) {
   const today = new Date();
@@ -26,6 +26,7 @@ export default function PartsScheduleSection({
   activeTab,
   loading,
   formMessage,
+  formContext,
   pageMode,
   setPageMode,
   statusText,
@@ -59,12 +60,26 @@ export default function PartsScheduleSection({
   loadSelectedSnapshot,
 }) {
   const [snapshotSearchMode, setSnapshotSearchMode] = useState("month");
+  const [partSearchText, setPartSearchText] = useState("");
+  const monthOptions = buildMonthOptions(snapshotMonth);
+  const normalizedPartSearch = partSearchText.trim().toLowerCase();
+  const filteredParentParts = useMemo(() => {
+    if (!normalizedPartSearch) {
+      return parentParts;
+    }
+    return parentParts.filter((part) => {
+      const name = (part.name || "").toLowerCase();
+      const partNumber = (part.partNumber || "").toLowerCase();
+      return (
+        name.includes(normalizedPartSearch) ||
+        partNumber.includes(normalizedPartSearch)
+      );
+    });
+  }, [parentParts, normalizedPartSearch]);
 
   if (activeTab !== "parts-schedule") {
     return null;
   }
-
-  const monthOptions = buildMonthOptions(snapshotMonth);
 
   function runQuickSnapshotSearch() {
     if (snapshotSearchMode === "month") {
@@ -80,15 +95,14 @@ export default function PartsScheduleSection({
 
   return (
     <>
-      {formMessage.text && (
-        <section className={`notice ${formMessage.type}`}>
-          {formMessage.text}
-        </section>
-      )}
-
       {pageMode === "results" ? (
         <>
           <section className="card">
+            {formMessage.text && formContext === "results" && (
+              <section className={`notice ${formMessage.type}`}>
+                {formMessage.text}
+              </section>
+            )}
             <div className="actions">
               <button
                 className="secondary"
@@ -119,9 +133,7 @@ export default function PartsScheduleSection({
                 Print
               </button>
             </div>
-            <h2 className="printOnlyTitle">
-              {printTitle || "Main Parts Schedule"}
-            </h2>
+            <h2 className="printOnlyTitle">{"Daily Schedule"}</h2>
             <div className="tableWrap printTableWrap">
               <table className="printMatrixTable reportTable">
                 <thead>
@@ -168,6 +180,11 @@ export default function PartsScheduleSection({
         <>
           <section className="card">
             <h2>Generate Parts Schedule</h2>
+            {formMessage.text && formContext === "generate" && (
+              <section className={`notice ${formMessage.type}`}>
+                {formMessage.text}
+              </section>
+            )}
             <div className="grid">
               <label>
                 Start Date
@@ -191,6 +208,12 @@ export default function PartsScheduleSection({
 
             <label>
               Select Main Parts
+              <input
+                value={partSearchText}
+                onChange={(e) => setPartSearchText(e.target.value)}
+                placeholder="Type part name or code to filter..."
+                style={{ marginBottom: "0.75rem" }}
+              />
               <select
                 multiple
                 className="multiSelect"
@@ -209,12 +232,17 @@ export default function PartsScheduleSection({
                   });
                 }}
               >
-                {parentParts.map((part) => (
+                {filteredParentParts.map((part) => (
                   <option key={part.id} value={part.id}>
                     {part.partNumber || `Part ${part.id}`} - {part.name}
                   </option>
                 ))}
               </select>
+              {normalizedPartSearch && filteredParentParts.length === 0 && (
+                <small style={{ display: "block", marginTop: "0.5rem" }}>
+                  No matching main parts found.
+                </small>
+              )}
             </label>
 
             {selectedPartIds.length > 0 && (
@@ -254,6 +282,11 @@ export default function PartsScheduleSection({
 
           <section className="card">
             <h2>Schedule History</h2>
+            {formMessage.text && formContext === "history" && (
+              <section className={`notice ${formMessage.type}`}>
+                {formMessage.text}
+              </section>
+            )}
             <div className="snapshotQuickSearch">
               <label>
                 Search By

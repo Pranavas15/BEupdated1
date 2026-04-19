@@ -457,10 +457,6 @@ export default function MonitoringSection({
 
   return (
     <>
-      {message?.text && (
-        <section className={`notice ${message.type}`}>{message.text}</section>
-      )}
-
       <section className="card">
         <div className="actions">
           <div>
@@ -507,6 +503,9 @@ export default function MonitoringSection({
             </select>
           </label>
         </div>
+        {message?.text && (
+          <section className={`notice ${message.type}`}>{message.text}</section>
+        )}
         <div className="actions">
           <button onClick={searchSnapshotsByMonth} disabled={loading}>
             {loading ? "Loading..." : "Load Month Schedules"}

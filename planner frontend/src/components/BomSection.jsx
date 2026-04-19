@@ -125,6 +125,11 @@ export default function BomSection({
             ))}
           </select>
         </label>
+        {formMessage.text && (
+          <section className={`notice ${formMessage.type}`}>
+            {formMessage.text}
+          </section>
+        )}
 
         <div className="actions">
           <button
@@ -155,31 +160,26 @@ export default function BomSection({
         <button onClick={generateBom} disabled={loading || !selectedPartId}>
           {loading ? "Generating..." : "Generate BOM"}
         </button>
-
-        {formMessage.text && (
-          <section className={`notice ${formMessage.type}`}>
-            {formMessage.text}
-          </section>
-        )}
       </section>
 
       {selectedScheduleTitle && hasGeneratedBom && (
         <section className="card print-sheet">
-          <div className="printSheetHeader">
+          <div className="printSheetHeader printHide">
             <div>
-              <h2>BOM Report</h2>
+              <h2>BOM REPORT</h2>
               <p>Selected-part BOM and total subpart quantities.</p>
             </div>
             <button
-              className="secondary printHide"
+              className="secondary"
               onClick={printBomReport}
               disabled={!hasData}
             >
               Print BOM
             </button>
           </div>
-          <h2 className="printOnlyTitle">{printTitle || "BOM Report"}</h2>
-          <p className="reportMeta">{selectedScheduleTitle}</p>
+
+          {/* Only the clean title remains here for the printed page */}
+          <h2 className="printOnlyTitle">BOM REPORT</h2>
 
           {!hasData ? (
             <div className="card reportSection">
@@ -193,38 +193,6 @@ export default function BomSection({
             </div>
           ) : (
             <>
-              <div className="card reportSection">
-                <div className="reportSectionHeader">
-                  <h2>Overall BOM Qty</h2>
-                </div>
-                <div className="tableWrap printTableWrap">
-                  <table className="printMatrixTable reportTable">
-                    <thead>
-                      <tr>
-                        <th>Subpart</th>
-                        <th>Part Number</th>
-                        <th>Thickness</th>
-                        <th>Level</th>
-                        <th>BomQty</th>
-                        <th>Overall Qty</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {overallItems.map((item) => (
-                        <tr key={item.id}>
-                          <td>{item.name}</td>
-                          <td>{item.partNumber}</td>
-                          <td>{item.thickness}</td>
-                          <td>{item.level}</td>
-                          <td>{formatQty(item.factor)}</td>
-                          <td>{formatQty(item.totalQty)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
               {parentGroups.map((group) => (
                 <div className="card reportSection" key={group.parentId}>
                   <div className="reportSectionHeader">
@@ -235,9 +203,8 @@ export default function BomSection({
                       <thead>
                         <tr>
                           <th>Subpart</th>
-                          <th>Part Number</th>
+                          <th>Part Code</th>
                           <th>Thickness</th>
-                          <th>Level</th>
                           <th>BomQty</th>
                           <th>Required Qty</th>
                         </tr>
@@ -248,7 +215,6 @@ export default function BomSection({
                             <td>{item.name}</td>
                             <td>{item.partNumber}</td>
                             <td>{item.thickness}</td>
-                            <td>{item.level}</td>
                             <td>{formatQty(item.factor)}</td>
                             <td>{formatQty(item.totalQty)}</td>
                           </tr>
