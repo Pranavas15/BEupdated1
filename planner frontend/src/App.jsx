@@ -3449,6 +3449,7 @@ function App() {
   const [partsPage, setPartsPage] = useState(0);
   const [partsSize, setPartsSize] = useState(50);
   const [partsTotalPages, setPartsTotalPages] = useState(1);
+  const [partsResultsMode, setPartsResultsMode] = useState("roots");
 
   const [newPartName, setNewPartName] = useState("");
   const [newPartCompanyCode, setNewPartCompanyCode] = useState("BE");
@@ -3813,7 +3814,9 @@ function App() {
     try {
       const hasParams = url.includes("?");
       const fetchUrl =
-        url === "/api/parts" || url.startsWith("/api/parts/search")
+        url === "/api/parts" ||
+        url === "/api/parts/roots" ||
+        url.startsWith("/api/parts/search")
           ? `${url}${hasParams ? "&" : "?"}page=${page}&size=${size}`
           : url;
 
@@ -3864,6 +3867,10 @@ function App() {
 
   function changePartsPage(newPage) {
     if (newPage < 0 || newPage >= partsTotalPages) return;
+    if (partsResultsMode === "roots") {
+      callPartsApi("/api/parts/roots", newPage, partsSize);
+      return;
+    }
     if (searchBy !== "all" && searchText.trim()) {
       const term = searchText.trim();
       if (searchBy === "name") {
@@ -3889,6 +3896,10 @@ function App() {
     } else {
       callPartsApi("/api/parts", newPage, partsSize);
     }
+  }
+
+  function getCurrentPartsListUrl() {
+    return partsResultsMode === "roots" ? "/api/parts/roots" : "/api/parts";
   }
 
   async function refreshPartsCatalog() {
@@ -3938,7 +3949,7 @@ function App() {
           ? json.data
           : json;
       setPartResponseText(`status: ${status}\n${text}`);
-      await callPartsApi("/api/parts", partsPage, partsSize, {
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize, {
         preserveNotice: true,
       });
       await refreshPartsCatalog();
@@ -5006,6 +5017,7 @@ function App() {
 
   // UPDATED loadAllParts TO USE PAGINATION INSTEAD OF /tree
   async function loadAllParts() {
+    setPartsResultsMode("roots");
     setPartsFormContext("searchParts");
     setPartsPageMode("results");
 
@@ -5013,12 +5025,13 @@ function App() {
     setSearchText("");
     setSearchBy("all");
     setPartsCompanyCodeFilter("");
+    setThicknessSort("none");
 
-    // 2. Fetch page 0 of the entire database
-    await callPartsApi("/api/parts", 0, partsSize);
+    await callPartsApi("/api/parts/roots", 0, partsSize);
   }
 
   async function runSearch() {
+    setPartsResultsMode("search");
     setPartsFormContext("searchParts");
     const term = searchText.trim();
     if (!term) {
@@ -5155,7 +5168,7 @@ function App() {
           text: "Part added successfully. Design attached successfully.",
         });
         setNewPartDesignFile(null);
-        await callPartsApi("/api/parts", partsPage, partsSize, {
+        await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize, {
           preserveNotice: true,
         });
         await refreshPartsCatalog();
@@ -5282,7 +5295,7 @@ function App() {
           text: "Subpart added successfully. Design attached successfully.",
         });
         setNewSubpartDesignFile(null);
-        await callPartsApi("/api/parts", partsPage, partsSize, {
+        await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize, {
           preserveNotice: true,
         });
         await refreshPartsCatalog();
@@ -5324,7 +5337,7 @@ function App() {
       setPartResponseText(
         `status: ${status}\n${json?.message || text || "Deleted"}`,
       );
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
     } catch (error) {
       setPartsFormMessage({
@@ -5430,7 +5443,7 @@ function App() {
       });
       setPartResponseText(`status: ${status}\n${updateText}`);
       cancelEditPart();
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
     } catch (error) {
       setPartsFormMessage({ type: "error", text: "Failed to update part." });
@@ -5462,7 +5475,7 @@ function App() {
         text: json?.message || "Design deleted successfully.",
       });
       setPartResponseText(`status: ${status}\n${text}`);
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
     } catch (error) {
       setPartsFormMessage({ type: "error", text: "Failed to delete design." });
@@ -5520,7 +5533,7 @@ function App() {
         text: "Design attached successfully.",
       });
       setDesignFile(null);
-      await callPartsApi("/api/parts", partsPage, partsSize, {
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize, {
         preserveNotice: true,
       });
       await refreshPartsCatalog();
@@ -5580,7 +5593,7 @@ function App() {
         text: "Design uploaded successfully.",
       });
       cancelInlineDesignUpload();
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
     } catch (error) {
       setPartsFormMessage({ type: "error", text: "Design upload failed." });
@@ -5658,7 +5671,7 @@ function App() {
   }
 
   async function refreshAfterDesignChange(context = "parts") {
-    await callPartsApi("/api/parts", partsPage, partsSize);
+    await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
     await refreshPartsCatalog();
     if (context === "subparts" && subpartsViewerRootId) {
       await loadSubpartsViewer(subpartsViewerRootId, subpartsViewerTitle);
@@ -5833,7 +5846,7 @@ function App() {
         }),
       });
       cancelSubpartEdit();
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
       if (subpartsViewerRootId) {
         await loadSubpartsViewer(subpartsViewerRootId, subpartsViewerTitle);
@@ -5871,7 +5884,7 @@ function App() {
     try {
       await uploadDesignForPart(partId, subpartsDesignFile);
       cancelSubpartDesignUpload();
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
       if (subpartsViewerRootId) {
         await loadSubpartsViewer(subpartsViewerRootId, subpartsViewerTitle);
@@ -5893,7 +5906,7 @@ function App() {
       await apiFetch(`/api/parts/${partId}/design`, {
         method: "DELETE",
       });
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
       if (subpartsViewerRootId) {
         await loadSubpartsViewer(subpartsViewerRootId, subpartsViewerTitle);
@@ -5917,7 +5930,7 @@ function App() {
       });
       cancelSubpartEdit();
       cancelSubpartDesignUpload();
-      await callPartsApi("/api/parts", partsPage, partsSize);
+      await callPartsApi(getCurrentPartsListUrl(), partsPage, partsSize);
       await refreshPartsCatalog();
       if (subpartsViewerRootId) {
         await loadSubpartsViewer(subpartsViewerRootId, subpartsViewerTitle);
@@ -6100,225 +6113,307 @@ function App() {
   }
 
   return (
-    <div className="page">
-      <header className="hero">
-        <h1>Planner Dashboard</h1>
-        <p>
-          Production Planner Dashboard for schedules, parts, and CAD design
-          management.
-        </p>
-        <div className="statRow">
-          <span className="statPill">Parts: {partsCatalog.length}</span>
-          {/* <span className="statPill">
-            Main Parts Schedule Rows: {partsScheduleRows.length}
-          </span> */}
-          <span className="statPill">
-            Thickness Options: {availableThicknesses.length}
-          </span>
+    <div className="app">
+      <header className="topbar">
+        <div className="logo">
+          Planner<span>.app</span>
         </div>
+        <div className="nav">
+          <button
+            className={activeTab === "monitoring" ? "nav-btn active" : "nav-btn"}
+            onClick={() => goToTab("monitoring")}
+          >
+            Monitoring
+          </button>
+          <button
+            className={
+              activeTab === "parts-schedule" ? "nav-btn active" : "nav-btn"
+            }
+            onClick={() => goToTab("parts-schedule")}
+          >
+            Parts Schedule
+          </button>
+          <button
+            className={activeTab === "bom" ? "nav-btn active" : "nav-btn"}
+            onClick={() => goToTab("bom")}
+          >
+            BOM
+          </button>
+          <button
+            className={activeTab === "parts" ? "nav-btn active" : "nav-btn"}
+            onClick={() => goToTab("parts")}
+          >
+            Parts
+          </button>
+        </div>
+        <div className="status-dot" title="Connected" />
       </header>
 
-      <section className="tabs">
-        <button
-          className={activeTab === "monitoring" ? "tab active" : "tab"}
-          onClick={() => goToTab("monitoring")}
-        >
-          Monitoring
-        </button>
-        <button
-          className={activeTab === "parts-schedule" ? "tab active" : "tab"}
-          onClick={() => goToTab("parts-schedule")}
-        >
-          Parts Schedule
-        </button>
-        <button
-          className={activeTab === "bom" ? "tab active" : "tab"}
-          onClick={() => goToTab("bom")}
-        >
-          BOM
-        </button>
-        <button
-          className={activeTab === "parts" ? "tab active" : "tab"}
-          onClick={() => goToTab("parts")}
-        >
-          Parts
-        </button>
-      </section>
+      <div className="main">
+        <aside className="sidebar">
+          <div className="sidebar-section">Workspace</div>
+          <div
+            className={
+              activeTab === "monitoring"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+            onClick={() => goToTab("monitoring")}
+            role="button"
+            tabIndex={0}
+          >
+            <span className="ico">◷</span>
+            <span>Monitoring</span>
+          </div>
+          <div
+            className={
+              activeTab === "parts-schedule"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+            onClick={() => goToTab("parts-schedule")}
+            role="button"
+            tabIndex={0}
+          >
+            <span className="ico">▦</span>
+            <span>Schedule</span>
+          </div>
+          <div
+            className={activeTab === "bom" ? "sidebar-item active" : "sidebar-item"}
+            onClick={() => goToTab("bom")}
+            role="button"
+            tabIndex={0}
+          >
+            <span className="ico">≡</span>
+            <span>BOM</span>
+          </div>
+          <div
+            className={
+              activeTab === "parts" ? "sidebar-item active" : "sidebar-item"
+            }
+            onClick={() => goToTab("parts")}
+            role="button"
+            tabIndex={0}
+          >
+            <span className="ico">⬚</span>
+            <span>Parts</span>
+            <span className="sidebar-badge">{partsCatalog.length}</span>
+          </div>
+        </aside>
 
-      <MonitoringSection
-        activeTab={activeTab}
-        loading={monitoringLoading}
-        message={monitoringMessage}
-        monitoringData={monitoringData}
-        snapshotMonth={monitoringSnapshotMonth}
-        setSnapshotMonth={setMonitoringSnapshotMonth}
-        monthOptions={monitoringMonthOptions}
-        snapshotResults={monitoringSnapshotResults}
-        selectedSnapshotId={monitoringSelectedSnapshotId}
-        setSelectedSnapshotId={setMonitoringSelectedSnapshotId}
-        searchSnapshotsByMonth={searchMonitoringSnapshotsByMonth}
-        loadSelectedSnapshot={loadMonitoringSnapshot}
-        selectedPartId={monitoringSelectedPartId}
-        setSelectedPartId={setMonitoringSelectedPartId}
-        updateCompletedQty={updateMonitoringCompletedQty}
-        refreshMonitoring={() =>
-          loadMonitoringOverview({
-            snapshotId: monitoringSelectedSnapshotId || null,
-          })
-        }
-      />
+        <main className="content">
+          <div className="page visible">
+            <div className="page-header">
+              <div>
+                <div className="page-title">
+                  {activeTab === "monitoring"
+                    ? "Monitoring"
+                    : activeTab === "parts-schedule"
+                      ? "Parts Schedule"
+                      : activeTab === "bom"
+                        ? "BOM"
+                        : "Parts"}
+                </div>
+                <div className="page-sub">
+                  {activeTab === "monitoring"
+                    ? "Track progress and update completed quantities."
+                    : activeTab === "parts-schedule"
+                      ? "Generate daily schedules and manage snapshots."
+                      : activeTab === "bom"
+                        ? "Inspect BOM reports for selected schedules."
+                        : "Manage parts catalog and CAD design files."}
+                </div>
+              </div>
+            </div>
 
-      <PartsScheduleSection
-        activeTab={activeTab}
-        loading={loading}
-        formMessage={partsScheduleFormMessage}
-        formContext={partsScheduleFormContext}
-        pageMode={partsSchedulePageMode}
-        setPageMode={setPartsSchedulePageMode}
-        statusText={partsScheduleStatusText}
-        parentParts={rootParts}
-        partsById={partsById}
-        selectedPartIds={partsScheduleSelectedPartIds}
-        setSelectedPartIds={setPartsScheduleSelectedPartIds}
-        qtyByPartId={partsScheduleQtyByPartId}
-        setQtyByPartId={setPartsScheduleQtyByPartId}
-        startDate={partsScheduleStartDate}
-        setStartDate={setPartsScheduleStartDate}
-        workingDays={partsScheduleWorkingDays}
-        setWorkingDays={setPartsScheduleWorkingDays}
-        generatePartsSchedule={generatePartsSchedule}
-        printableSchedule={printablePartsSchedule}
-        formatSchedulePrintQty={formatSchedulePrintQty}
-        printPartsSchedule={printPartsSchedule}
-        printTitle={partsSchedulePrintTitle}
-        snapshotMonth={partsScheduleSnapshotMonth}
-        setSnapshotMonth={setPartsScheduleSnapshotMonth}
-        snapshotGeneratedDate={partsScheduleSnapshotGeneratedDate}
-        setSnapshotGeneratedDate={setPartsScheduleSnapshotGeneratedDate}
-        snapshotTargetDate={partsScheduleSnapshotTargetDate}
-        setSnapshotTargetDate={setPartsScheduleSnapshotTargetDate}
-        snapshotResults={partsScheduleSnapshotResults}
-        selectedSnapshotId={partsScheduleSelectedSnapshotId}
-        setSelectedSnapshotId={setPartsScheduleSelectedSnapshotId}
-        searchSnapshotsByMonth={searchPartsScheduleSnapshotsByMonth}
-        searchSnapshotsByGeneratedDate={
-          searchPartsScheduleSnapshotsByGeneratedDate
-        }
-        searchSnapshotsByTargetDate={searchPartsScheduleSnapshotsByTargetDate}
-        loadSelectedSnapshot={loadPartsScheduleSnapshot}
-      />
+            <div className="kpi-row">
+              <div className="kpi">
+                <div className="kpi-label">Parts</div>
+                <div className="kpi-value">{partsCatalog.length}</div>
+              </div>
+              <div className="kpi">
+                <div className="kpi-label">Thickness Options</div>
+                <div className="kpi-value">{availableThicknesses.length}</div>
+              </div>
+            </div>
 
-      <BomSection
-        activeTab={activeTab}
-        loading={loading}
-        formMessage={bomFormMessage}
-        snapshotMonth={bomSnapshotMonth}
-        setSnapshotMonth={setBomSnapshotMonth}
-        snapshotGeneratedDate={bomSnapshotGeneratedDate}
-        setSnapshotGeneratedDate={setBomSnapshotGeneratedDate}
-        snapshotResults={bomSnapshotResults}
-        selectedSnapshotId={bomSelectedSnapshotId}
-        setSelectedSnapshotId={setBomSelectedSnapshotId}
-        searchSnapshotsByMonth={searchBomSnapshotsByMonth}
-        searchSnapshotsByGeneratedDate={searchBomSnapshotsByGeneratedDate}
-        loadSelectedSnapshot={loadBomSnapshot}
-        availableParts={bomAvailableParts}
-        selectedPartId={bomSelectedPartId}
-        setSelectedPartId={setBomSelectedPartId}
-        generateBom={generateBomForSelectedPart}
-        hasGeneratedBom={bomGeneratedPartId != null}
-        selectedScheduleTitle={bomSelectedScheduleTitle}
-        parentGroups={bomSummary.parentGroups}
-        overallItems={bomSummary.overallItems}
-        hasData={bomSummary.hasData}
-        formatQty={formatSchedulePrintQty}
-        printBomReport={printBomReport}
-        printTitle={bomSelectedScheduleTitle || "BOM Report"}
-      />
+            <MonitoringSection
+              activeTab={activeTab}
+              loading={monitoringLoading}
+              message={monitoringMessage}
+              monitoringData={monitoringData}
+              snapshotMonth={monitoringSnapshotMonth}
+              setSnapshotMonth={setMonitoringSnapshotMonth}
+              monthOptions={monitoringMonthOptions}
+              snapshotResults={monitoringSnapshotResults}
+              selectedSnapshotId={monitoringSelectedSnapshotId}
+              setSelectedSnapshotId={setMonitoringSelectedSnapshotId}
+              searchSnapshotsByMonth={searchMonitoringSnapshotsByMonth}
+              loadSelectedSnapshot={loadMonitoringSnapshot}
+              selectedPartId={monitoringSelectedPartId}
+              setSelectedPartId={setMonitoringSelectedPartId}
+              updateCompletedQty={updateMonitoringCompletedQty}
+              refreshMonitoring={() =>
+                loadMonitoringOverview({
+                  snapshotId: monitoringSelectedSnapshotId || null,
+                })
+              }
+            />
 
-      <PartsSection
-        activeTab={activeTab}
-        partsFormMessage={partsFormMessage}
-        partsFormContext={partsFormContext}
-        partsPageMode={partsPageMode}
-        setPartsPageMode={setPartsPageMode}
-        loadAllParts={loadAllParts}
-        partsLoading={partsLoading}
-        displayedParts={displayedParts}
-        editingPart={editingPart}
-        editName={editName}
-        setEditName={setEditName}
-        editCompanyCode={editCompanyCode}
-        setEditCompanyCode={setEditCompanyCode}
-        editThickness={editThickness}
-        setEditThickness={setEditThickness}
-        editBomQty={editBomQty}
-        setEditBomQty={setEditBomQty}
-        editParentId={editParentId}
-        setEditParentId={setEditParentId}
-        setEditDesignFile={setEditDesignFile}
-        openPreview={openPreview}
-        openDesign={openDesign}
-        deleteDesignForPart={deleteDesignForPart}
-        inlineDesignPartId={inlineDesignPartId}
-        setInlineDesignFile={setInlineDesignFile}
-        submitInlineDesignUpload={submitInlineDesignUpload}
-        cancelInlineDesignUpload={cancelInlineDesignUpload}
-        startInlineDesignUpload={startInlineDesignUpload}
-        changePartsPage={changePartsPage}
-        partsPage={partsPage}
-        partsTotalPages={partsTotalPages}
-        saveEditPart={saveEditPart}
-        cancelEditPart={cancelEditPart}
-        startEditPart={startEditPart}
-        deletePart={deletePart}
-        openSubpartsViewer={openSubpartsViewer}
-        partResponseText={partResponseText}
-        searchBy={searchBy}
-        setSearchBy={setSearchBy}
-        searchText={searchText}
-        setSearchText={setSearchText}
-        partsCompanyCodeFilter={partsCompanyCodeFilter}
-        setPartsCompanyCodeFilter={setPartsCompanyCodeFilter}
-        availableCompanyCodes={availableCompanyCodes}
-        thicknessSort={thicknessSort}
-        setThicknessSort={setThicknessSort}
-        runSearch={runSearch}
-        newPartName={newPartName}
-        setNewPartName={setNewPartName}
-        newPartCompanyCode={newPartCompanyCode}
-        setNewPartCompanyCode={setNewPartCompanyCode}
-        newPartThickness={newPartThickness}
-        setNewPartThickness={setNewPartThickness}
-        newPartParentId={newPartParentId}
-        setNewPartParentId={setNewPartParentId}
-        newPartDesignFile={newPartDesignFile}
-        setNewPartDesignFile={setNewPartDesignFile}
-        newPartSubpartsJson={newPartSubpartsJson}
-        setNewPartSubpartsJson={setNewPartSubpartsJson}
-        newPartSubparts={newPartSubparts}
-        addNewPartSubpartRow={addNewPartSubpartRow}
-        updateNewPartSubpartRow={updateNewPartSubpartRow}
-        removeNewPartSubpartRow={removeNewPartSubpartRow}
-        submitNewPart={submitNewPart}
-        newSubpartParentInput={newSubpartParentInput}
-        setNewSubpartParentInput={setNewSubpartParentInput}
-        newSubpartName={newSubpartName}
-        setNewSubpartName={setNewSubpartName}
-        newSubpartThickness={newSubpartThickness}
-        setNewSubpartThickness={setNewSubpartThickness}
-        newSubpartBomQty={newSubpartBomQty}
-        setNewSubpartBomQty={setNewSubpartBomQty}
-        newSubpartDesignFile={newSubpartDesignFile}
-        setNewSubpartDesignFile={setNewSubpartDesignFile}
-        submitNewSubpart={submitNewSubpart}
-        designPartId={designPartId}
-        setDesignPartId={setDesignPartId}
-        designPartOptions={designPartOptions}
-        designFile={designFile}
-        setDesignFile={setDesignFile}
-        uploadDesignFile={uploadDesignFile}
-      />
+            <PartsScheduleSection
+              activeTab={activeTab}
+              loading={loading}
+              formMessage={partsScheduleFormMessage}
+              formContext={partsScheduleFormContext}
+              pageMode={partsSchedulePageMode}
+              setPageMode={setPartsSchedulePageMode}
+              statusText={partsScheduleStatusText}
+              parentParts={rootParts}
+              partsById={partsById}
+              selectedPartIds={partsScheduleSelectedPartIds}
+              setSelectedPartIds={setPartsScheduleSelectedPartIds}
+              qtyByPartId={partsScheduleQtyByPartId}
+              setQtyByPartId={setPartsScheduleQtyByPartId}
+              startDate={partsScheduleStartDate}
+              setStartDate={setPartsScheduleStartDate}
+              workingDays={partsScheduleWorkingDays}
+              setWorkingDays={setPartsScheduleWorkingDays}
+              generatePartsSchedule={generatePartsSchedule}
+              printableSchedule={printablePartsSchedule}
+              formatSchedulePrintQty={formatSchedulePrintQty}
+              printPartsSchedule={printPartsSchedule}
+              printTitle={partsSchedulePrintTitle}
+              snapshotMonth={partsScheduleSnapshotMonth}
+              setSnapshotMonth={setPartsScheduleSnapshotMonth}
+              snapshotGeneratedDate={partsScheduleSnapshotGeneratedDate}
+              setSnapshotGeneratedDate={setPartsScheduleSnapshotGeneratedDate}
+              snapshotTargetDate={partsScheduleSnapshotTargetDate}
+              setSnapshotTargetDate={setPartsScheduleSnapshotTargetDate}
+              snapshotResults={partsScheduleSnapshotResults}
+              selectedSnapshotId={partsScheduleSelectedSnapshotId}
+              setSelectedSnapshotId={setPartsScheduleSelectedSnapshotId}
+              searchSnapshotsByMonth={searchPartsScheduleSnapshotsByMonth}
+              searchSnapshotsByGeneratedDate={
+                searchPartsScheduleSnapshotsByGeneratedDate
+              }
+              searchSnapshotsByTargetDate={searchPartsScheduleSnapshotsByTargetDate}
+              loadSelectedSnapshot={loadPartsScheduleSnapshot}
+            />
+
+            <BomSection
+              activeTab={activeTab}
+              loading={loading}
+              formMessage={bomFormMessage}
+              snapshotMonth={bomSnapshotMonth}
+              setSnapshotMonth={setBomSnapshotMonth}
+              snapshotGeneratedDate={bomSnapshotGeneratedDate}
+              setSnapshotGeneratedDate={setBomSnapshotGeneratedDate}
+              snapshotResults={bomSnapshotResults}
+              selectedSnapshotId={bomSelectedSnapshotId}
+              setSelectedSnapshotId={setBomSelectedSnapshotId}
+              searchSnapshotsByMonth={searchBomSnapshotsByMonth}
+              searchSnapshotsByGeneratedDate={searchBomSnapshotsByGeneratedDate}
+              loadSelectedSnapshot={loadBomSnapshot}
+              availableParts={bomAvailableParts}
+              selectedPartId={bomSelectedPartId}
+              setSelectedPartId={setBomSelectedPartId}
+              generateBom={generateBomForSelectedPart}
+              hasGeneratedBom={bomGeneratedPartId != null}
+              selectedScheduleTitle={bomSelectedScheduleTitle}
+              parentGroups={bomSummary.parentGroups}
+              overallItems={bomSummary.overallItems}
+              hasData={bomSummary.hasData}
+              formatQty={formatSchedulePrintQty}
+              printBomReport={printBomReport}
+              printTitle={bomSelectedScheduleTitle || "BOM Report"}
+            />
+
+            <PartsSection
+              activeTab={activeTab}
+              partsFormMessage={partsFormMessage}
+              partsFormContext={partsFormContext}
+              partsPageMode={partsPageMode}
+              setPartsPageMode={setPartsPageMode}
+              loadAllParts={loadAllParts}
+              partsLoading={partsLoading}
+              displayedParts={displayedParts}
+              editingPart={editingPart}
+              editName={editName}
+              setEditName={setEditName}
+              editCompanyCode={editCompanyCode}
+              setEditCompanyCode={setEditCompanyCode}
+              editThickness={editThickness}
+              setEditThickness={setEditThickness}
+              editBomQty={editBomQty}
+              setEditBomQty={setEditBomQty}
+              editParentId={editParentId}
+              setEditParentId={setEditParentId}
+              setEditDesignFile={setEditDesignFile}
+              openPreview={openPreview}
+              openDesign={openDesign}
+              deleteDesignForPart={deleteDesignForPart}
+              inlineDesignPartId={inlineDesignPartId}
+              setInlineDesignFile={setInlineDesignFile}
+              submitInlineDesignUpload={submitInlineDesignUpload}
+              cancelInlineDesignUpload={cancelInlineDesignUpload}
+              startInlineDesignUpload={startInlineDesignUpload}
+              changePartsPage={changePartsPage}
+              partsPage={partsPage}
+              partsTotalPages={partsTotalPages}
+              saveEditPart={saveEditPart}
+              cancelEditPart={cancelEditPart}
+              startEditPart={startEditPart}
+              deletePart={deletePart}
+              openSubpartsViewer={openSubpartsViewer}
+              partResponseText={partResponseText}
+              searchBy={searchBy}
+              setSearchBy={setSearchBy}
+              searchText={searchText}
+              setSearchText={setSearchText}
+              partsCompanyCodeFilter={partsCompanyCodeFilter}
+              setPartsCompanyCodeFilter={setPartsCompanyCodeFilter}
+              availableCompanyCodes={availableCompanyCodes}
+              thicknessSort={thicknessSort}
+              setThicknessSort={setThicknessSort}
+              runSearch={runSearch}
+              newPartName={newPartName}
+              setNewPartName={setNewPartName}
+              newPartCompanyCode={newPartCompanyCode}
+              setNewPartCompanyCode={setNewPartCompanyCode}
+              newPartThickness={newPartThickness}
+              setNewPartThickness={setNewPartThickness}
+              newPartParentId={newPartParentId}
+              setNewPartParentId={setNewPartParentId}
+              newPartDesignFile={newPartDesignFile}
+              setNewPartDesignFile={setNewPartDesignFile}
+              newPartSubpartsJson={newPartSubpartsJson}
+              setNewPartSubpartsJson={setNewPartSubpartsJson}
+              newPartSubparts={newPartSubparts}
+              addNewPartSubpartRow={addNewPartSubpartRow}
+              updateNewPartSubpartRow={updateNewPartSubpartRow}
+              removeNewPartSubpartRow={removeNewPartSubpartRow}
+              submitNewPart={submitNewPart}
+              newSubpartParentInput={newSubpartParentInput}
+              setNewSubpartParentInput={setNewSubpartParentInput}
+              newSubpartName={newSubpartName}
+              setNewSubpartName={setNewSubpartName}
+              newSubpartThickness={newSubpartThickness}
+              setNewSubpartThickness={setNewSubpartThickness}
+              newSubpartBomQty={newSubpartBomQty}
+              setNewSubpartBomQty={setNewSubpartBomQty}
+              newSubpartDesignFile={newSubpartDesignFile}
+              setNewSubpartDesignFile={setNewSubpartDesignFile}
+              submitNewSubpart={submitNewSubpart}
+              designPartId={designPartId}
+              setDesignPartId={setDesignPartId}
+              designPartOptions={designPartOptions}
+              designFile={designFile}
+              setDesignFile={setDesignFile}
+              uploadDesignFile={uploadDesignFile}
+            />
+          </div>
+        </main>
+      </div>
 
       {previewOpen && (
         <div

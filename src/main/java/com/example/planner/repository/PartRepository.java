@@ -18,6 +18,8 @@ public interface PartRepository extends JpaRepository<Part, Long> {
 
     Page<Part> findAllBy(Pageable pageable);
 
+    Page<Part> findByParentIsNull(Pageable pageable);
+
     Page<Part> findByThicknessIgnoreCase(String thickness, Pageable pageable);
 
     Page<Part> findByNameContainingIgnoreCase(String name, Pageable pageable);

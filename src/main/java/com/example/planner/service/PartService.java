@@ -133,6 +133,12 @@ public class PartService {
     }
 
     @Transactional
+    public Page<PartDTO> getRootPartsPage(Pageable pageable) {
+        migratePartIdentifiersIfNeeded();
+        return partRepository.findByParentIsNull(pageable).map(this::toFlatDTO);
+    }
+
+    @Transactional
     public PartDTO createPart(PartDTO dto, Long parentId) {
         migratePartIdentifiersIfNeeded();
         Part part = toEntity(dto, null);

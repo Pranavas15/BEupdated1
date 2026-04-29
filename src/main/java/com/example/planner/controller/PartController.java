@@ -38,6 +38,13 @@ public class PartController {
         return ResponseEntity.ok(partService.getPartsPage(PageRequest.of(page, size)));
     }
 
+    @GetMapping("/roots")
+    public ResponseEntity<Page<PartDTO>> getRootParts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return ResponseEntity.ok(partService.getRootPartsPage(PageRequest.of(page, size)));
+    }
+
     @GetMapping("/tree")
     public ResponseEntity<List<PartDTO>> getRootPartsTree() {
         return ResponseEntity.ok(partService.getRootPartsTree());
